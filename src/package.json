@@ -1,0 +1,78 @@
+{
+  "name": "ai-workbench",
+  "version": "1.1.0",
+  "description": "AI 工作台 · 本地优先的 AI 工具：模型下载、对话、图像视频生成、屏幕理解与知识库",
+  "main": "main.js",
+  "author": {
+    "name": "Zhang Lei"
+  },
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "pack": "node scripts/pack.js",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^26.18.0",
+    "electron-packager": "^17.1.2"
+  },
+  "dependencies": {
+    "pdf-parse": "1.1.1",
+    "jszip": "^3.10.1"
+  },
+  "build": {
+    "appId": "com.aiworkbench.desktop",
+    "productName": "AI-Workbench",
+    "asar": false,
+    "copyright": "© 2026 Zhang Lei",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "renderer/**/*",
+      "tools/**/*",
+      "assets/icon.ico",
+      "assets/icon-256.png",
+      "assets/icon-1024.png",
+      "!**/*.map",
+      "!assets/preview/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "requestedExecutionLevel": "requireAdministrator",
+      "artifactName": "AI-Workbench-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AI 工作台",
+      "uninstallDisplayName": "AI 工作台",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico"
+    }
+  }
+}

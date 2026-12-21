@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' http://127.0.0.1:* http://localhost:* data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*;" />
+  <title>AI 工作台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="app">
+
+  <!-- 侧栏 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">AI</div>
+      <div class="brand-text">
+        <strong>工作台</strong>
+        <span id="brandVersion">v0.1.0</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="chat">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 3V5z"/></svg>
+        <span>对话</span>
+      </button>
+      <button class="nav-item" data-view="image">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M3 16l5-4 4 3 3-2 6 4"/></svg>
+        <span>图像</span>
+      </button>
+      <button class="nav-item" data-view="video">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>
+        <span>视频</span>
+      </button>
+      <button class="nav-item" data-view="audio">
+        <svg viewBox="0 0 24 24"><path d="M4 12v2M8 8v8M12 5v14M16 8v8M20 12v2"/></svg>
+        <span>转写</span>
+      </button>
+      <button class="nav-item" data-view="models">
+        <svg viewBox="0 0 24 24"><path d="M4 7l8-3 8 3-8 3-8-3z"/><path d="M4 12l8 3 8-3M4 17l8 3 8-3"/></svg>
+        <span>模型库</span>
+      </button>
+      <button class="nav-item" data-view="market">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+        <span>模型市场</span>
+      </button>
+      <button class="nav-item" data-view="memory">
+        <svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M5 17a2 2 0 012-2h12"/></svg>
+        <span>记忆</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <button class="nav-item" data-view="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
+        <span>设置</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <main class="main">
+
+    <header class="topbar">
+      <h1 id="viewTitle">对话</h1>
+      <div class="services" id="services">
+        <span class="vram" id="vramBadge" title="显存占用">显存 —</span>
+        <span class="svc" data-key="ollama"><i></i>Ollama</span>
+        <span class="svc" data-key="lmstudio"><i></i>LM Studio</span>
+        <span class="svc" data-key="comfyui"><i></i>ComfyUI</span>
+        <span class="svc" data-key="funasr"><i></i>FunASR</span>
+        <button class="btn ghost tiny" id="refreshServices" title="重新探测">刷新</button>
+      </div>
+    </header>
+
+    <!-- ===================== 对话 ===================== -->
+    <section class="view active" id="view-chat">
+      <div class="chat-layout">
+
+        <aside class="session-panel">
+          <button class="btn primary session-new" id="sessionNew">＋ 新对话</button>
+          <input type="search" class="session-search" id="sessionSearch" placeholder="搜索对话" />
+          <div class="session-list" id="sessionList">
+            <p class="hint" style="padding:12px 4px">还没有对话</p>
+          </div>
+        </aside>
+        <div class="chat-main">
+          <div class="model-bar">
+            <span class="model-bar-tag">模型</span>
+            <select id="chatProvider" class="model-sel-provider" title="模型来源"></select>
+            <select id="chatModel" class="model-sel-model" title="选择要使用的模型"></select>
+            <button class="btn ghost tiny" id="chatModelRefresh" title="重新拉取模型列表">↻</button>
+          </div>
+          <div class="model-loadbar" id="modelLoadbar" style="display:none">
+            <div class="model-loadbar-track">
+              <div class="model-loadbar-fill" id="modelLoadFill"></div>
+            </div>
+            <span class="model-loadbar-text" id="modelLoadText">加载模型…</span>
+          </div>
+          <div class="chat-scroll" id="chatScroll">
+            <div class="empty" id="chatEmpty">
+              <div class="empty-icon">◐</div>
+              <p>选一个模型，开始对话。本地和云端的模型可以混着用。</p>
+            </div>
+          </div>
+          <div class="composer">
+            <div class="attach-bar" id="attachBar" style="display:none">
+              <span class="attach-chip">
+                <span class="aname" id="attachName"></span>
+                <button class="attach-x" id="attachRemove" title="移除附件">×</button>
+              </span>
+              <span class="attach-preview" id="attachPreview"></span>
+            </div>
+            <textarea id="chatInput" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+            <div class="composer-actions">
+              <div class="row" style="gap:10px">
+                <div class="priv-wrap" id="privWrap">
+                  <button class="priv-btn" id="privBtn" title="允许 AI 操作这台电脑">
+                    <span class="priv-dot"></span>
+                    <span id="privLabel">允许完全访问</span>
+                    <span class="priv-caret">⌃</span>
+                  </button>
+                  <div class="priv-pop" id="privPop" style="display:none">
+                    <p class="priv-title" id="privTitle">当前权限为安全模式。</p>
+                    <p class="priv-desc">只允许操作应用自己的目录。开启完全访问后，AI 可以执行命令、读写任意位置的文件，请只让它做你信得过的事。</p>
+                    <div class="priv-row">
+                      <span>允许完全访问</span>
+                      <input type="checkbox" class="priv-toggle" id="privToggle" />
+                    </div>
+                  </div>
+                </div>
+                <span class="hint" id="chatHint"></span>
+              </div>
+              <div class="row">
+                <div class="priv-wrap" id="screenWrap">
+                  <button class="priv-btn" id="screenBtn" title="截取当前屏幕给模型看">
+                    <span class="priv-dot eye"></span>
+                    <span>看屏幕</span>
+                  </button>
+                  <div class="priv-pop right" id="screenPop" style="display:none">
+                    <p class="priv-title">截一张屏幕，让模型看</p>
+                    <div class="screen-grid" id="screenGrid"><p class="hint">正在读取屏幕…</p></div>
+                    <label class="switch-row">
+                      <input type="checkbox" id="screenHideSelf" />
+                      截图前隐藏本窗口
+                    </label>
+                    <label class="switch-row">
+                      <input type="checkbox" id="screenAuto" />
+                      每次提问自动附带当前屏幕
+                    </label>
+                  </div>
+                </div>
+                <button class="btn ghost tiny" id="chatAttach" title="带一个文件让它读">附件</button>
+                <button class="btn ghost tiny" id="sideToggle" title="调模型参数">参数</button>
+                <button class="btn primary" id="chatSend">发送</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="chat-side" id="chatSide">
+          <button class="side-close" id="sideClose" title="收起">×</button>
+          <div class="field">
+            <label>温度 <span class="val" id="tempVal">0.7</span></label>
+            <input type="range" id="chatTemp" min="0" max="2" step="0.05" value="0.7" />
+          </div>
+          <div class="field">
+            <label>上下文上限 <span class="hint">留空 = 不限制</span></label>
+            <input type="number" id="chatCtx" min="512" step="512" placeholder="留空则用模型自身上限" />
+            <p class="hint" id="ctxInfo">历史会全部发送，上限由模型自己决定。</p>
+          </div>
+          <div class="field">
+            <label>系统提示词</label>
+            <textarea id="chatSystem" rows="3" placeholder="可选，比如「用中文回答，简洁一点」"></textarea>
+          </div>
+
+          <div class="field">
+            <label>停止序列 <span class="hint">每行一个</span></label>
+            <textarea id="chatStop" rows="2" placeholder="遇到这些词就停下，比如 用户:"></textarea>
+          </div>
+
+          <div class="field">
+            <label>Repeat Penalty <span class="val" id="rpVal">1.10</span></label>
+            <input type="range" id="chatRepeat" min="0.9" max="1.5" step="0.05" value="1.1" />
+            <p class="hint">输出开始复读就往上调</p>
+          </div>
+
+          <div class="field">
+            <label>Top P <span class="val" id="tpVal">0.90</span></label>
+            <input type="range" id="chatTopP" min="0.1" max="1" step="0.05" value="0.9" />
+          </div>
+
+          <div class="field">
+            <label>模型驻留 <span class="hint">仅 Ollama</span></label>
+            <select id="chatKeepAlive">
+              <option value="0">回复完就释放</option>
+              <option value="5m" selected>5 分钟</option>
+              <option value="30m">30 分钟</option>
+              <option value="1h">1 小时</option>
+              <option value="-1">一直留着</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>取用记忆</label>
+            <label class="switch-row">
+              <input type="checkbox" id="chatUseKb" checked />
+              <span>翻知识库</span>
+            </label>
+            <label class="switch-row">
+              <input type="checkbox" id="chatUseRecall" checked />
+              <span>翻历史对话</span>
+            </label>
+          </div>
+          <div class="field">
+            <label>工具调用</label>
+            <label class="switch-row">
+              <input type="checkbox" id="chatTools" />
+              <span>允许模型调用工具</span>
+            </label>
+            <p class="hint">模型能读文件、写文件、执行命令、列目录、检索知识库。读写/执行需要开启「完全访问」。</p>
+          </div>
+          <div class="side-actions">
+            <button class="btn ghost" id="chatClear">清空对话</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================== 图像 ===================== -->
+    <section class="view" id="view-image">
+      <div class="media-layout">
+        <aside class="panel-left">
+          <div class="field">
+            <label>引擎</label>
+            <select id="imgEngine">
+              <option value="comfyui">ComfyUI（本地）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>提示词</label>
+            <textarea id="imgPrompt" rows="4" placeholder="a cat sitting on a windowsill, soft morning light, film grain"></textarea>
+          </div>
+          <div class="field">
+            <label>负面提示词</label>
+            <textarea id="imgNegative" rows="2" placeholder="blurry, low quality, watermark">blurry, low quality, watermark, text</textarea>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label>宽</label>
+              <input type="number" id="imgWidth" value="512" min="256" max="2048" step="64" />
+            </div>
+            <div class="field">
+              <label>高</label>
+              <input type="number" id="imgHeight" value="512" min="256" max="2048" step="64" />
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label>步数</label>
+              <input type="number" id="imgSteps" value="20" min="1" max="100" />
+            </div>
+            <div class="field">
+              <label>CFG</label>
+              <input type="number" id="imgCfg" value="7" min="1" max="30" step="0.5" />
+            </div>
+          </div>
+          <div class="field">
+            <label>种子 <span class="hint">-1 表示随机</span></label>
+            <input type="number" id="imgSeed" value="-1" />
+          </div>
+          <div class="field">
+            <label>模型（Checkpoint）</label>
+            <select id="imgModel"></select>
+          </div>
+          <button class="btn primary block" id="imgGenerate">生成图像</button>
+          <p class="note" id="imgNote"></p>
+        </aside>
+
+        <div class="panel-main">
+          <div class="result-grid" id="imgResults">
+            <div class="empty"><div class="empty-icon">▧</div><p>生成的图会出现在这里</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 视频 ===================== -->
+    <section class="view" id="view-video">
+      <div class="media-layout">
+        <aside class="panel-left">
+          <div class="field">
+            <label>引擎</label>
+            <select id="vidEngine">
+              <option value="comfyui">ComfyUI + Wan（本地）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>模式</label>
+            <select id="vidMode">
+              <option value="t2v">文生视频</option>
+              <option value="i2v">图生视频</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>提示词</label>
+            <textarea id="vidPrompt" rows="4" placeholder="a paper boat drifting down a rainy street, cinematic, slow motion"></textarea>
+          </div>
+          <div class="field" id="vidImageWrap" style="display:none">
+            <label>参照图</label>
+            <div class="row">
+              <input type="text" id="vidImagePath" readonly placeholder="还没选" />
+              <button class="btn ghost tiny" id="vidPickImage">选图</button>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label>宽</label>
+              <input type="number" id="vidWidth" value="480" min="256" max="1280" step="16" />
+            </div>
+            <div class="field">
+              <label>高</label>
+              <input type="number" id="vidHeight" value="832" min="256" max="1280" step="16" />
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label>帧数</label>
+              <input type="number" id="vidFrames" value="81" min="17" max="161" step="4" />
+            </div>
+            <div class="field">
+              <label>步数</label>
+              <input type="number" id="vidSteps" value="20" min="1" max="60" />
+            </div>
+          </div>
+          <div class="field">
+            <label>模型（UNET）</label>
+            <select id="vidModel"></select>
+          </div>
+          <button class="btn primary block" id="vidGenerate">开始生成</button>
+          <p class="note">6GB 显存建议 480×832 / 81 帧以内，否则容易爆显存。</p>
+        </aside>
+
+        <div class="panel-main">
+          <div class="result-grid" id="vidResults">
+            <div class="empty"><div class="empty-icon">▷</div><p>生成的视频会出现在这里</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 转写 ===================== -->
+    <section class="view" id="view-audio">
+      <div class="media-layout">
+        <aside class="panel-left">
+          <div class="field">
+            <label>引擎</label>
+            <select id="asrEngine">
+              <option value="funasr">FunASR（本地）</option>
+              <option value="openai">OpenAI 兼容 /audio/transcriptions</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>文件</label>
+            <div class="row">
+              <input type="text" id="asrPath" readonly placeholder="选择音视频文件" />
+              <button class="btn ghost tiny" id="asrPick">选文件</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>语言</label>
+            <select id="asrLang">
+              <option value="auto">自动识别</option>
+              <option value="zh">中文</option>
+              <option value="en">英语</option>
+              <option value="ja">日语</option>
+              <option value="ko">韩语</option>
+            </select>
+          </div>
+          <div class="field" id="asrModelWrap" style="display:none">
+            <label>模型</label>
+            <input type="text" id="asrModel" value="whisper-1" />
+          </div>
+          <button class="btn primary block" id="asrStart">开始转写</button>
+          <p class="note">支持 mp4 / mkv / mp3 / wav / m4a 等，FunASR 内部会自动抽音轨。</p>
+        </aside>
+
+        <div class="panel-main">
+          <div class="transcript-wrap">
+            <div class="transcript-head">
+              <span id="asrStatus">等待文件</span>
+              <div class="row">
+                <button class="btn ghost tiny" id="asrCopy">复制</button>
+                <button class="btn ghost tiny" id="asrSave">导出 txt</button>
+              </div>
+            </div>
+            <textarea class="transcript" id="asrText" placeholder="转写结果会显示在这里，可以直接编辑"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 模型库 ===================== -->
+    <section class="view" id="view-models">
+      <div class="models-toolbar">
+        <div class="dirs" id="modelDirs"></div>
+        <div class="row">
+          <button class="btn ghost" id="addDir">添加目录</button>
+          <button class="btn primary" id="scanNow">扫描</button>
+        </div>
+      </div>
+
+      <div class="filters" id="modelFilters">
+        <button class="chip active" data-kind="all">全部</button>
+        <button class="chip" data-kind="text">文本</button>
+        <button class="chip" data-kind="image">图像</button>
+        <button class="chip" data-kind="video">视频</button>
+        <button class="chip" data-kind="audio">音频</button>
+        <button class="chip" data-kind="component">组件</button>
+        <input type="search" id="modelSearch" placeholder="按名字筛选" />
+      </div>
+
+      <div class="table-wrap">
+        <table class="model-table">
+          <thead>
+            <tr>
+              <th>名称</th><th>类型</th><th>格式</th><th>量化</th><th>大小</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="modelBody">
+            <tr><td colspan="6" class="muted center">还没扫描</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" id="modelNote"></p>
+    </section>
+
+    <!-- ===================== 模型市场 ===================== -->
+    <section class="view" id="view-market">
+      <div class="market-layout">
+
+        <aside class="mk-filter">
+          <div class="filter-group">
+            <h4>格式</h4>
+            <label class="chk"><input type="checkbox" id="mkFmtGGUF" checked /><span>GGUF</span></label>
+            <label class="chk"><input type="checkbox" id="mkFmtMLX" /><span>MLX</span></label>
+          </div>
+
+          <div class="filter-group">
+            <h4>硬件</h4>
+            <label class="chk"><input type="checkbox" id="mkFitOnly" /><span>只看跑得动的</span></label>
+            <p class="hint" id="mkGpuInfo">检测中…</p>
+          </div>
+
+          <div class="filter-group">
+            <h4>排序</h4>
+            <label class="radio"><input type="radio" name="mksort" value="best" checked /><span>最佳匹配</span></label>
+            <label class="radio"><input type="radio" name="mksort" value="likes" /><span>最多点赞</span></label>
+            <label class="radio"><input type="radio" name="mksort" value="downloads" /><span>最多下载</span></label>
+            <label class="radio"><input type="radio" name="mksort" value="lastModified" /><span>最近更新</span></label>
+          </div>
+
+          <div class="filter-group">
+            <button class="btn ghost tiny block" id="mkOpenDir">打开模型目录</button>
+          </div>
+        </aside>
+
+        <div class="mk-center">
+          <div class="mk-searchbar">
+            <input type="search" id="mkSearch" placeholder="搜索模型，例如 qwen3 gguf、wan 2.1、gemma" />
+            <button class="btn primary" id="mkGo">搜索</button>
+          </div>
+          <div class="mk-section-title" id="mkRecoTitle" style="display:none">推荐的热门模型</div>
+          <div class="market-results" id="mkResults">
+            <div class="empty"><div class="empty-icon">↓</div><p>正在加载推荐模型…</p></div>
+          </div>
+        </div>
+
+        <aside class="market-detail" id="mkDetail">
+          <div class="empty" style="padding:40px 0"><p>左侧选一个仓库看详情</p></div>
+        </aside>
+
+      </div>
+
+      <div class="dl-queue" id="dlQueue"></div>
+    </section>
+
+    <!-- ===================== 记忆 ===================== -->
+    <section class="view" id="view-memory">
+      <div class="memory-layout">
+        <aside class="conv-panel">
+          <div class="conv-head">
+            <span>历史对话</span>
+            <button class="btn ghost tiny" id="convRefresh">刷新</button>
+          </div>
+          <div class="conv-list" id="convList">
+            <p class="hint">还没有保存的对话</p>
+          </div>
+        </aside>
+
+        <div class="memory-main">
+          <div class="card kb-card">
+            <div class="kb-head">
+              <h3>知识库</h3>
+              <div class="row">
+                <button class="btn ghost tiny" id="kbImport">导入文件</button>
+                <button class="btn ghost tiny" id="kbOpenDir">打开目录</button>
+              </div>
+            </div>
+            <p class="note">导入 txt / md / csv / json / 代码 / PDF / Word 文件。导入后对话时自动检索相关内容，让它"记得"你给的东西。</p>
+            <div class="kb-list" id="kbList">
+              <p class="hint">还没有导入文档</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>召回测试</h3>
+            <p class="note">打个问题，看看能从知识库里翻出什么。这一步能判断导入的东西是否被正确切分。</p>
+            <div class="row">
+              <input type="text" id="recallQuery" placeholder="例如：这个项目的采样率是多少" />
+              <button class="btn" id="recallGo">检索</button>
+            </div>
+            <div class="recall-list" id="recallList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 设置 ===================== -->
+    <section class="view" id="view-settings">
+      <div class="settings-grid">
+
+        <div class="card">
+          <h3>本地服务地址</h3>
+          <div class="field">
+            <label>Ollama</label>
+            <input type="text" id="cfgOllama" value="http://127.0.0.1:11434" />
+          </div>
+          <div class="field">
+            <label>LM Studio / OpenAI 兼容</label>
+            <input type="text" id="cfgLmstudio" value="http://127.0.0.1:1234/v1" />
+          </div>
+          <div class="field">
+            <label>ComfyUI</label>
+            <input type="text" id="cfgComfy" value="http://127.0.0.1:8188" />
+          </div>
+          <div class="field">
+            <label>FunASR</label>
+            <input type="text" id="cfgFunasr" value="http://127.0.0.1:10095" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>云端服务</h3>
+          <p class="note">填任意 OpenAI 兼容接口。留空就不显示。</p>
+          <div id="cloudList"></div>
+          <button class="btn ghost tiny" id="addCloud">+ 添加云端服务</button>
+        </div>
+
+        <div class="card">
+          <h3>账号</h3>
+          <p class="note">HuggingFace 上有些模型标了 gated，要先登录并同意使用协议才能下载。填一个 Access Token 即可，不用给密码。</p>
+          <div class="field">
+            <label>Access Token</label>
+            <div class="row">
+              <input type="password" id="hfToken" placeholder="hf_..." />
+              <button class="btn ghost tiny" id="hfVerify">验证</button>
+            </div>
+          </div>
+          <p class="hint" id="hfStatus">未登录</p>
+          <div class="row" style="margin-top:12px">
+            <button class="btn ghost tiny" id="hfGetToken">去获取 Token</button>
+            <button class="btn ghost tiny" id="hfClear">清除</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>下载源</h3>
+          <p class="note">国内直连官方站很慢，默认走镜像。有代理时可以切回官方，或者填自己的镜像。</p>
+          <div class="field">
+            <label>模型来源</label>
+            <select id="cfgHfBase">
+              <option value="https://hf-mirror.com">镜像 hf-mirror.com（推荐）</option>
+              <option value="https://huggingface.co">官方 huggingface.co</option>
+              <option value="__custom__">自定义地址…</option>
+            </select>
+          </div>
+          <div class="field" id="hfBaseCustomWrap" style="display:none">
+            <div class="row">
+              <input type="text" id="cfgHfBaseCustom" placeholder="https://你的镜像地址" />
+              <button class="btn ghost tiny" id="hfBaseApply">应用</button>
+            </div>
+          </div>
+          <p class="hint" id="hfBaseNow">当前：https://hf-mirror.com</p>
+        </div>
+
+        <div class="card">
+          <h3>模型目录</h3>
+          <p class="note">扫描这些目录下的 gguf / safetensors / onnx / pt 等模型文件。</p>
+          <div id="cfgDirs"></div>
+          <button class="btn ghost tiny" id="cfgAddDir">+ 添加目录</button>
+        </div>
+
+        <div class="card">
+          <h3>存储位置</h3>
+          <p class="note">程序和你的数据是分开的：程序装在系统里，可在「应用和功能」里卸载；模型、对话、导出的文件放在下面这些位置，卸载不会删掉它们。每一项都能单独改，改完立刻生效。</p>
+          <div id="pathRows"></div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn ghost tiny" id="cfgChangeRoot">整体迁移到新目录</button>
+            <button class="btn ghost tiny" id="cfgResetPaths">恢复默认</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>启动</h3>
+          <label class="switch-row">
+            <input type="checkbox" id="cfgResumeOnStart" />
+            <span>打开时恢复上次的对话和模型</span>
+          </label>
+          <p class="hint">勾上后，每次启动会直接打开上次的聊天记录，并选中上次用的模型。</p>
+        </div>
+
+        <div class="card">
+          <h3>思考过程</h3>
+          <label class="switch-row">
+            <input type="checkbox" id="cfgShowReasoning" />
+            <span>显示模型的思考过程</span>
+          </label>
+          <p class="hint">推理型模型（如 Qwythos、带 think 的模型）回答前会先"思考"，勾上后会显示这段思考，不勾就只显示最终答案。</p>
+        </div>
+
+        <div class="card">
+          <h3>语言</h3>
+          <p class="note">切换后界面会重新加载一次。</p>
+          <div class="field">
+            <label>界面语言</label>
+            <select id="cfgLang">
+              <option value="zh">简体中文</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>更新</h3>
+          <p class="note">配置一个更新源（返回 latest.json 的网址），就能手动检查新版本。自动更新推送目前还没有，这一步是「检查 + 给下载链接」。</p>
+          <div class="field">
+            <label>更新源地址</label>
+            <input type="text" id="cfgUpdateUrl" placeholder="https://你的服务器/updates" />
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn ghost tiny" id="checkUpdate">检查更新</button>
+          </div>
+          <p class="hint" id="updateStatus">还没检查过。</p>
+        </div>
+
+        <div class="card">
+          <h3>隐私政策</h3>
+          <div class="privacy-body" id="privacyBody"></div>
+        </div>
+
+        <div class="card">
+          <h3>关于</h3>
+          <p class="note">本地优先的 AI 工具聚合器。模型、对话记录、知识库都存放在你自己的硬盘上，不上传、不经过任何服务器（除非你主动配置云端接口）。</p>
+          <dl class="kv" id="aboutList"></dl>
+          <div class="row" style="margin-top:12px">
+            <button class="btn ghost tiny" id="openConfig">打开配置文件位置</button>
+          </div>
+        </div>
+
+      </div>
+      <div class="settings-save">
+        <span class="hint" id="saveHint"></span>
+        <button class="btn primary" id="saveConfig">保存设置</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
